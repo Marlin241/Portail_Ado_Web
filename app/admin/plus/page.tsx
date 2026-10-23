@@ -6,6 +6,7 @@ import { adminListModerationPending } from "@/lib/api/admin-misc"
 import type { ModerationPendingType } from "@/lib/api/types"
 import { useModerationCounts } from "@/components/admin/use-moderation-counts"
 import { useSession } from "@/lib/auth/session-provider"
+import { displayEmail } from "@/lib/users/user-form"
 
 interface Section {
   href: string
@@ -123,7 +124,7 @@ export default function AdminPlusPage() {
           <span className="truncate font-semibold">
             {user?.first_name} {user?.last_name}
           </span>
-          <span className="text-muted-foreground truncate text-sm">{user?.email}</span>
+          <span className="text-muted-foreground truncate text-sm">{user ? displayEmail(user.email) : null}</span>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Link

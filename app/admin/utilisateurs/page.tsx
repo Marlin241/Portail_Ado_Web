@@ -64,6 +64,7 @@ import {
 } from "@/components/ui/table"
 import {
   adminCreateUser,
+  adminGetUsernameSuggestion,
   adminDeleteUser,
   adminGetUserActivity,
   adminGetUser,
@@ -75,6 +76,12 @@ import {
 } from "@/lib/api/admin-users"
 import type { AccountStatus, ApiError, User, UserActivity, UserRole } from "@/lib/api/types"
 import { regenererCodeAdo } from "@/lib/api/presences"
+import {
+  buildCreateUserBody,
+  displayEmail,
+  nextUsername,
+  suggestionQuery,
+} from "@/lib/users/user-form"
 
 function statusBadge(status: AccountStatus) {
   const map: Record<AccountStatus, { label: string; className: string }> = {
@@ -189,7 +196,7 @@ function UserDetailsDialog({
                 {roleBadge(user.role, user.is_superadmin)}
               </span>
             </div>
-            <DetailLine label="Email" value={user.email} />
+            <DetailLine label="Email" value={displayEmail(user.email)} />
             <DetailLine label="Date de naissance" value={formatUserDate(user.birth_date)} />
             <DetailLine
               label="Activation"
@@ -532,7 +539,7 @@ export default function AdminUsersPage() {
                             <span className="text-muted-foreground text-xs">@{user.username}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="text-muted-foreground text-sm">{user.email}</TableCell>
+                        <TableCell className="text-muted-foreground text-sm">{displayEmail(user.email)}</TableCell>
                         <TableCell>{roleBadge(user.role, user.is_superadmin)}</TableCell>
                         <TableCell>{statusBadge(user.account_status)}</TableCell>
                         <TableCell className="text-right">
@@ -723,8 +730,32 @@ function CreateUserDialog({
     role: "user" as UserRole,
   })
   const [submitting, setSubmitting] = useState(false)
+  const [usernameEdited, setUsernameEdited] = useState(false)
+
+  // Prefill the username from the backend once first and last name are typed, unless the admin edited it.
+  const query = suggestionQuery(form)
+  const queryKey = query ? `${query.first_name}|${query.last_name}|${query.birth_date ?? ""}` : null
+  useEffect(() => {
+    if (!query || usernameEdited) return
+    let active = true
+    const timer = setTimeout(() => {
+      adminGetUsernameSuggestion(query)
+        .then((suggestion) => {
+          if (active) setForm((prev) => ({ ...prev, username: nextUsername({ current: prev.username, edited: false, suggestion }) }))
+        })
+        .catch(() => {
+          // Suggestion is optional: leave the field as it is.
+        })
+    }, 400)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryKey, usernameEdited])
 
   function reset() {
+    setUsernameEdited(false)
     setForm({
       email: "",
       username: "",
@@ -739,14 +770,7 @@ function CreateUserDialog({
     e.preventDefault()
     setSubmitting(true)
     try {
-      const created = await adminCreateUser({
-        email: form.email,
-        username: form.username,
-        first_name: form.first_name,
-        last_name: form.last_name,
-        birth_date: form.birth_date || null,
-        role: form.role,
-      })
+      const created = await adminCreateUser(buildCreateUserBody(form))
       toast.success("Compte créé avec succès")
       onCreated(created.temporary_password)
       reset()
@@ -790,11 +814,10 @@ function CreateUserDialog({
           </div>
 
           <div>
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">Email (facultatif)</Label>
             <Input
               id="email"
               type="email"
-              required
               value={form.email}
               onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
             />
@@ -805,9 +828,12 @@ function CreateUserDialog({
               <Label htmlFor="username">Nom d&apos;utilisateur</Label>
               <Input
                 id="username"
-                required
+                placeholder="Généré automatiquement"
                 value={form.username}
-                onChange={(e) => setForm((prev) => ({ ...prev, username: e.target.value }))}
+                onChange={(e) => {
+                  setUsernameEdited(true)
+                  setForm((prev) => ({ ...prev, username: e.target.value }))
+                }}
               />
             </div>
             <div>
@@ -904,7 +930,7 @@ function EditUserDialog({
         <DialogHeader>
           <DialogTitle className="font-serif text-xl">Modifier le compte</DialogTitle>
           <DialogDescription>
-            {user ? `${user.email} · @${user.username}` : ""}
+            {user ? `${displayEmail(user.email)} · @${user.username}` : ""}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">

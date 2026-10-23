@@ -48,6 +48,15 @@ export async function adminCreateUser(payload: AdminUserCreate): Promise<AdminUs
   }))
 }
 
+export async function adminGetUsernameSuggestion(query: {
+  first_name: string
+  last_name: string
+  birth_date?: string
+}): Promise<string> {
+  const res = await apiRequest<{ username: string }>("/users/username-suggestion", { query })
+  return res.username
+}
+
 export async function adminUpdateUser(
   id: string,
   payload: AdminUserUpdate,

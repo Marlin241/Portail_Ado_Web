@@ -19,7 +19,7 @@ import type {
 
 interface BackendUser {
   id: string
-  email: string
+  email: string | null
   username: string
   first_name: string
   last_name: string
@@ -151,7 +151,7 @@ export function mapUser(raw: BackendUser | User): User {
   const source = raw as BackendUser & User
   return {
     id: source.id,
-    email: source.email,
+    email: source.email ?? null,
     username: source.username,
     first_name: source.first_name,
     last_name: source.last_name,

@@ -5,7 +5,7 @@ export type AccountStatus = "active" | "suspended" | "pending_activation"
 
 export interface User {
   id: string
-  email: string
+  email: string | null
   username: string
   first_name: string
   last_name: string
@@ -151,8 +151,8 @@ export interface ApiError {
 
 // Admin-specific shapes
 export interface AdminUserCreate {
-  email: string
-  username: string
+  email?: string
+  username?: string
   first_name: string
   last_name: string
   birth_date?: string | null
@@ -160,7 +160,7 @@ export interface AdminUserCreate {
 }
 
 export interface AdminUserUpdate {
-  email?: string
+  email?: string | null
   username?: string
   first_name?: string
   last_name?: string

@@ -27,6 +27,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import type { ApiError } from "@/lib/api/types"
+import { displayEmail } from "@/lib/users/user-form"
 
 function initials(first: string, last: string) {
   return `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase() || "??"
@@ -115,7 +116,7 @@ export default function ProfilPage() {
               {user.first_name} {user.last_name}
             </h1>
             <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Mail className="h-3 w-3" /> {user.email}
+              <Mail className="h-3 w-3" /> {displayEmail(user.email)}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-1.5">
