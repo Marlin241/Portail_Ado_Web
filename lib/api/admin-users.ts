@@ -1,3 +1,4 @@
+import { fetchAllPages } from "@/lib/pagination"
 import { apiRequest } from "./client"
 import { mapUser } from "./mappers"
 import type {
@@ -32,6 +33,16 @@ export async function adminListUsers(
     ...res,
     items: res.items.map(mapUser),
   }))
+}
+
+// The backend caps limit at 100, so larger lists are fetched page by page.
+export async function adminListAllUsers(
+  params: Omit<ListUsersParams, "limit" | "offset"> = {},
+): Promise<User[]> {
+  return fetchAllPages(
+    (offset, limit) => adminListUsers({ ...params, offset, limit }),
+    { limit: 100 },
+  )
 }
 
 export async function adminGetUser(id: string): Promise<User> {

@@ -52,7 +52,7 @@ import {
   adminUpdateQuizBiblique,
   adminUpdateThemeBiblique,
 } from "@/lib/api/biblique"
-import { adminListUsers } from "@/lib/api/admin-users"
+import { adminListAllUsers } from "@/lib/api/admin-users"
 import type { AdoMisEnAvant, ApiError, QuizBiblique, ThemeBiblique, User } from "@/lib/api/types"
 
 const MONTHS = [
@@ -106,7 +106,7 @@ export default function AdminBibliquePage() {
     adminListAdosMisEnAvant,
   )
   const { data: users } = useSWR("admin-biblique-users", () =>
-    adminListUsers({ role: "user", account_status: "active", limit: 200 }).then((page) => page.items),
+    adminListAllUsers({ role: "user", account_status: "active" }),
   )
   const { data: ranking } = useSWR(["admin-biblique-ranking", rankMonth, rankYear], () =>
     adminGetClassementBiblique(Number(rankMonth), Number(rankYear)),
