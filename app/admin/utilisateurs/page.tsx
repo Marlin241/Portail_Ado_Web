@@ -76,6 +76,7 @@ import {
 } from "@/lib/api/admin-users"
 import type { AccountStatus, ApiError, User, UserActivity, UserRole } from "@/lib/api/types"
 import { regenererCodeAdo } from "@/lib/api/presences"
+import { pageBounds, rangeLabel } from "@/lib/pagination"
 import {
   buildCreateUserBody,
   displayEmail,
@@ -297,10 +298,13 @@ function AdoCarte({ user, onOpen }: { user: User; onOpen: (user: User) => void }
   )
 }
 
+const PAGE_SIZE = 25
+
 export default function AdminUsersPage() {
   const [search, setSearch] = useState("")
   const [role, setRole] = useState<string>("all")
   const [status, setStatus] = useState<string>("all")
+  const [page, setPage] = useState(1)
   const [createOpen, setCreateOpen] = useState(false)
   const [editing, setEditing] = useState<User | null>(null)
   const [viewing, setViewing] = useState<User | null>(null)
@@ -345,14 +349,25 @@ export default function AdminUsersPage() {
   }
   const [tempPassword, setTempPassword] = useState<string | null>(null)
 
-  const swrKey = ["admin-users", search, role, status] as const
-  const { data, isLoading, mutate } = useSWR(swrKey, () =>
-    adminListUsers({
-      search: search || undefined,
-      role: role === "all" ? undefined : role,
-      account_status: status === "all" ? undefined : status,
-    }),
+  const swrKey = ["admin-users", search, role, status, page] as const
+  const { data, isLoading, mutate } = useSWR(
+    swrKey,
+    () =>
+      adminListUsers({
+        search: search || undefined,
+        role: role === "all" ? undefined : role,
+        account_status: status === "all" ? undefined : status,
+        limit: PAGE_SIZE,
+        offset: (page - 1) * PAGE_SIZE,
+      }),
+    { keepPreviousData: true },
   )
+  const bounds = pageBounds({ total: data?.total ?? 0, page, pageSize: PAGE_SIZE })
+
+  // After a deletion the current page can disappear: fall back to the last one that exists.
+  useEffect(() => {
+    if (data && bounds.page !== page) setPage(bounds.page)
+  }, [data, bounds.page, page])
 
   async function refresh() {
     await mutate()
@@ -445,7 +460,10 @@ export default function AdminUsersPage() {
                 <Input
                   id="search"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    setPage(1)
+                  }}
                   placeholder="Rechercher un ado (nom, email, pseudo)"
                   className="bg-card h-12 rounded-[14px] pl-10 text-[15px]"
                 />
@@ -454,7 +472,13 @@ export default function AdminUsersPage() {
             <div className="grid grid-cols-2 gap-3 md:flex md:gap-4">
             <div className="w-full md:w-48">
               <Label className="sr-only">Rôle</Label>
-              <Select value={role} onValueChange={setRole}>
+              <Select
+                value={role}
+                onValueChange={(value) => {
+                  setRole(value)
+                  setPage(1)
+                }}
+              >
                 <SelectTrigger className="bg-card h-12! w-full rounded-[14px]" aria-label="Rôle">
                   <SelectValue />
                 </SelectTrigger>
@@ -468,7 +492,13 @@ export default function AdminUsersPage() {
             </div>
             <div className="w-full md:w-48">
               <Label className="sr-only">Statut</Label>
-              <Select value={status} onValueChange={setStatus}>
+              <Select
+                value={status}
+                onValueChange={(value) => {
+                  setStatus(value)
+                  setPage(1)
+                }}
+              >
                 <SelectTrigger className="bg-card h-12! w-full rounded-[14px]" aria-label="Statut">
                   <SelectValue />
                 </SelectTrigger>
@@ -603,6 +633,30 @@ export default function AdminUsersPage() {
             </div>
           </CardContent>
         </Card>
+
+        <nav aria-label="Pagination" className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-muted-foreground text-sm">
+            {rangeLabel({ total: data?.total ?? 0, page: bounds.page, pageSize: PAGE_SIZE })}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!bounds.hasPrev}
+              onClick={() => setPage(bounds.page - 1)}
+            >
+              Précédent
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!bounds.hasNext}
+              onClick={() => setPage(bounds.page + 1)}
+            >
+              Suivant
+            </Button>
+          </div>
+        </nav>
       </div>
 
       <CreateUserDialog
