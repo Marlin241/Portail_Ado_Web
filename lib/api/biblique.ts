@@ -19,6 +19,7 @@ import type {
   ThemeBiblique,
   ThemeBibliquePayload,
   TraductionBiblique,
+  TraductionBibliqueAdmin,
   VersetBiblique,
 } from "./types"
 
@@ -277,5 +278,21 @@ export async function adminGetClassementBiblique(
 ): Promise<ClassementBiblique> {
   return apiRequest<ClassementBiblique>(`/admin/biblique/classement/${mois}/${annee}`).then(
     mapClassement,
+  )
+}
+
+// ── Versions de la Bible (visibles ou masquées chez les ados) ────────────────
+
+export async function adminListVersionsBible(): Promise<TraductionBibliqueAdmin[]> {
+  return apiRequest<TraductionBibliqueAdmin[]>("/admin/biblique/traductions")
+}
+
+export async function adminSetVisibiliteVersionBible(
+  code: string,
+  active: boolean,
+): Promise<TraductionBibliqueAdmin> {
+  return apiRequest<TraductionBibliqueAdmin>(
+    `/admin/biblique/traductions/${encodeURIComponent(code)}`,
+    { method: "PATCH", body: { active } },
   )
 }

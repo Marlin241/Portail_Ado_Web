@@ -293,6 +293,12 @@ export interface TraductionBiblique {
   description: string | null
   langue: string
   active: boolean
+  droits?: string | null
+}
+
+/** Version de la Bible vue par l'admin, visible ou masquée chez les ados. */
+export interface TraductionBibliqueAdmin extends TraductionBiblique {
+  nb_versets: number
 }
 
 export interface LivreBiblique {

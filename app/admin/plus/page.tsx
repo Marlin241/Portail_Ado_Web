@@ -27,6 +27,7 @@ const GROUPES: { titre: string; sections: Section[] }[] = [
     sections: [
       { href: "/admin/agenda", titre: "Agenda", description: "Les méditations du jour, programmées à l'avance." },
       { href: "/admin/biblique", titre: "Biblique étendu", description: "Thème du mois, quiz bibliques, ado mis en avant et classement." },
+      { href: "/admin/bible-versions", titre: "Versions de la Bible", description: "Les versions que les ados peuvent lire, visibles ou masquées." },
       { href: "/admin/quiz", titre: "Quiz", description: "Les quiz de personnalité, leurs profils et leurs questions." },
       { href: "/admin/musique", titre: "Musique gospel", description: "Playlists, artistes, morceaux et propositions des ados.", attente: "proposition_musique" },
       { href: "/admin/vie-emotionnelle", titre: "Vie émotionnelle", description: "Articles, vidéos et témoignages sur les relations." },
