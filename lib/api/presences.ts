@@ -100,6 +100,14 @@ export async function retirerPresence(reunionId: string, userId: string): Promis
   })
 }
 
+/** Ajouter un ado oublié à une réunion de moins de 7 jours. */
+export function ajouterAReunion(reunionId: string, userId: string): Promise<EnregistrementPresence> {
+  return apiRequest<EnregistrementPresence>(`${BASE}/reunions/${id(reunionId)}/presences`, {
+    method: "POST",
+    body: { user_id: userId },
+  })
+}
+
 export async function supprimerReunion(reunionId: string): Promise<void> {
   await apiRequest<void>(`${BASE}/reunions/${id(reunionId)}`, { method: "DELETE" })
 }

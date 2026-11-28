@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useState } from "react"
 import useSWR from "swr"
-import { ArrowLeft, Pencil, ScanLine, Share2, Trash2 } from "lucide-react"
+import { ArrowLeft, Lock, Pencil, ScanLine, Share2, Trash2, UserPlus } from "lucide-react"
 import { toast } from "sonner"
 import { AdminPageHeader } from "@/components/admin/admin-page-header"
 import {
@@ -21,15 +21,20 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
+  ajouterAReunion,
+  chercherAdos,
   estUuid,
   formaterJour,
   getReunion,
+  messageErreurPresence,
   renommerReunion,
   retirerPresence,
   supprimerReunion,
   telechargerPdfReunion,
+  type AdoRecherche,
   type PresenceDetail,
 } from "@/lib/api/presences"
+import { reunionModifiable, reunionSupprimable } from "@/lib/fenetres-reunion"
 import type { ApiError } from "@/lib/api/types"
 
 function heure(iso: string) {
@@ -53,6 +58,39 @@ export default function ReunionPage() {
   const [partage, setPartage] = useState(false)
   const router = useRouter()
   const [confirmerSuppression, setConfirmerSuppression] = useState(false)
+  // Corrections pendant 7 jours, suppression pendant 30 jours (le serveur refuse au-delà).
+  const modifiable = !!reunion && reunionModifiable(reunion.jour)
+  const supprimable = !!reunion && reunionSupprimable(reunion.jour)
+  const [ajout, setAjout] = useState(false)
+  const [recherche, setRecherche] = useState("")
+  const [trouves, setTrouves] = useState<AdoRecherche[]>([])
+
+  async function chercher(q: string) {
+    setRecherche(q)
+    if (q.trim().length < 2) return setTrouves([])
+    try {
+      setTrouves(await chercherAdos(q))
+    } catch {
+      setTrouves([])
+    }
+  }
+
+  async function ajouter(ado: AdoRecherche) {
+    try {
+      const r = await ajouterAReunion(id, ado.id)
+      toast.success(
+        r.statut === "deja_present"
+          ? `${ado.prenom} ${ado.nom} était déjà dans la liste`
+          : `${ado.prenom} ${ado.nom} ajouté(e) à la liste`,
+      )
+      setAjout(false)
+      setRecherche("")
+      setTrouves([])
+      await mutate()
+    } catch (e) {
+      toast.error(messageErreurPresence(e))
+    }
+  }
 
   async function supprimer() {
     try {
@@ -60,7 +98,7 @@ export default function ReunionPage() {
       toast.success("Réunion supprimée")
       router.push("/admin/presences")
     } catch (e) {
-      toast.error((e as ApiError).message ?? "Impossible de supprimer la réunion")
+      toast.error(messageErreurPresence(e) || "Impossible de supprimer la réunion")
     } finally {
       setConfirmerSuppression(false)
     }
@@ -72,7 +110,7 @@ export default function ReunionPage() {
       setEdition(false)
       toast.success("Titre enregistré")
     } catch (e) {
-      toast.error((e as ApiError).message ?? "Impossible d'enregistrer le titre")
+      toast.error(messageErreurPresence(e) || "Impossible d'enregistrer le titre")
     }
   }
 
@@ -83,7 +121,7 @@ export default function ReunionPage() {
       toast.success(`${aRetirer.prenom} ${aRetirer.nom} retiré(e) de la liste`)
       await mutate()
     } catch (e) {
-      toast.error((e as ApiError).message ?? "Impossible de retirer la présence")
+      toast.error(messageErreurPresence(e) || "Impossible de retirer la présence")
     } finally {
       setARetirer(null)
     }
@@ -144,18 +182,22 @@ export default function ReunionPage() {
         actions={
           reunion ? (
             <>
-              <Button variant="outline" onClick={() => (setTitre(reunion.titre), setEdition(true))}>
-                <Pencil className="mr-2 h-4 w-4" />
-                Renommer
-              </Button>
+              {modifiable ? (
+                <Button variant="outline" onClick={() => (setTitre(reunion.titre), setEdition(true))}>
+                  <Pencil className="mr-2 h-4 w-4" />
+                  Renommer
+                </Button>
+              ) : null}
               <Button onClick={() => void partagerPdf()} disabled={partage}>
                 <Share2 className="mr-2 h-4 w-4" />
                 {partage ? "Préparation…" : "Partager le PDF"}
               </Button>
-              <Button variant="outline" onClick={() => setConfirmerSuppression(true)}>
-                <Trash2 className="mr-2 h-4 w-4" />
-                Supprimer la réunion
-              </Button>
+              {supprimable ? (
+                <Button variant="outline" onClick={() => setConfirmerSuppression(true)}>
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Supprimer la réunion
+                </Button>
+              ) : null}
             </>
           ) : null
         }
@@ -175,12 +217,46 @@ export default function ReunionPage() {
                 Scanner
               </Link>
             </Button>
-          ) : reunion ? (
-            <p className="self-center text-sm text-muted-foreground">
-              Réunion passée : la liste ne peut plus être modifiée.
+          ) : null}
+          {modifiable && !estDuJour ? (
+            <Button variant="ghost" size="sm" onClick={() => setAjout((v) => !v)}>
+              <UserPlus className="mr-1 h-4 w-4" />
+              Ajouter un ado oublié
+            </Button>
+          ) : null}
+          {reunion && !modifiable ? (
+            <p className="flex items-center gap-1 self-center text-sm text-muted-foreground">
+              <Lock className="h-4 w-4" />
+              Plus de 7 jours : cette réunion ne peut plus être modifiée.
+              {supprimable ? " Elle peut encore être supprimée pendant 30 jours après sa date." : ""}
             </p>
           ) : null}
         </div>
+
+        {ajout ? (
+          <Card className="flex flex-col gap-3 p-4">
+            <Input
+              autoFocus
+              value={recherche}
+              onChange={(e) => void chercher(e.target.value)}
+              placeholder="Chercher un ado (prénom ou nom)"
+              aria-label="Chercher un ado"
+            />
+            <ul className="divide-border divide-y">
+              {trouves.map((ado) => (
+                <li key={ado.id}>
+                  <button
+                    type="button"
+                    className="w-full px-2 py-3 text-left hover:bg-muted"
+                    onClick={() => void ajouter(ado)}
+                  >
+                    {ado.prenom} {ado.nom}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
 
         {edition ? (
           <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
@@ -223,14 +299,16 @@ export default function ReunionPage() {
                       {p.enregistre_par ? ` par ${p.enregistre_par}` : ""}
                     </span>
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Retirer ${p.prenom} ${p.nom}`}
-                    onClick={() => setARetirer(p)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  {modifiable ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Retirer ${p.prenom} ${p.nom}`}
+                      onClick={() => setARetirer(p)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  ) : null}
                 </li>
               ))}
             </ul>
