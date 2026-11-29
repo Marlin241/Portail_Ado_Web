@@ -76,7 +76,10 @@ export async function resetPassword(email: string, otp: string, newPassword: str
 }
 
 export async function updateProfile(
-  payload: Partial<Pick<User, "first_name" | "last_name" | "username">>,
+  payload: Partial<Pick<User, "first_name" | "last_name" | "username">> & {
+    email?: string | null
+    current_password?: string
+  },
 ): Promise<User> {
   return apiRequest<User>("/auth/me", { method: "PATCH", body: payload }).then(mapUser)
 }

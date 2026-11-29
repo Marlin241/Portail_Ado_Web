@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog"
 import type { ApiError } from "@/lib/api/types"
 import { displayEmail } from "@/lib/users/user-form"
+import { buildProfileUpdate } from "@/lib/users/profile-form"
 
 function initials(first: string, last: string) {
   return `${first?.[0] ?? ""}${last?.[0] ?? ""}`.toUpperCase() || "??"
@@ -41,6 +42,8 @@ export default function ProfilPage() {
   const [first, setFirst] = useState(user?.first_name ?? "")
   const [last, setLast] = useState(user?.last_name ?? "")
   const [username, setUsername] = useState(user?.username ?? "")
+  const [email, setEmail] = useState(user?.email ?? "")
+  const [emailPwd, setEmailPwd] = useState("")
   const [savingProfile, setSavingProfile] = useState(false)
 
   const [pwdOpen, setPwdOpen] = useState(false)
@@ -52,14 +55,17 @@ export default function ProfilPage() {
   if (!user) return null
 
   async function handleSaveProfile() {
+    if (!user) return
+    const update = buildProfileUpdate(user, { first, last, username, email, password: emailPwd })
+    if (update.error) {
+      toast.error(update.error)
+      return
+    }
     setSavingProfile(true)
     try {
-      const updated = await updateProfile({
-        first_name: first,
-        last_name: last,
-        username,
-      })
+      const updated = await updateProfile(update.body)
       setUser(updated)
+      setEmailPwd("")
       toast.success("Profil mis à jour.")
       setEditOpen(false)
     } catch (err) {
@@ -137,7 +143,7 @@ export default function ProfilPage() {
         <Dialog open={editOpen} onOpenChange={setEditOpen}>
           <DialogTrigger asChild>
             <button type="button" className="w-full">
-              <RowAction icon={UserIcon} title="Modifier mon profil" subtitle="Nom, prénom, pseudo" />
+              <RowAction icon={UserIcon} title="Modifier mon profil" subtitle="Nom, prénom, pseudo, e-mail" />
             </button>
           </DialogTrigger>
           <DialogContent>
@@ -149,6 +155,18 @@ export default function ProfilPage() {
               <Field label="Prénom" value={first} onChange={setFirst} />
               <Field label="Nom" value={last} onChange={setLast} />
               <Field label="Nom d'utilisateur" value={username} onChange={setUsername} />
+              <Field label="E-mail (facultatif)" value={email} onChange={setEmail} type="email" />
+              <p className="text-xs text-muted-foreground">
+                Sert à recevoir un code si tu oublies ton mot de passe.
+              </p>
+              {email.trim().toLowerCase() !== (user.email ?? "").trim().toLowerCase() && (
+                <Field
+                  label="Mot de passe actuel (pour changer d'e-mail)"
+                  value={emailPwd}
+                  onChange={setEmailPwd}
+                  type="password"
+                />
+              )}
             </div>
             <DialogFooter>
               <button
