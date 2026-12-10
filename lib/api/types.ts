@@ -692,17 +692,19 @@ export interface Morceau {
   artiste: ArtisteGospel | null
   genre: GenreMusical | null
   duree_secondes: number | null
+  pochette_url: string | null
   audio_url: string | null
-  ordre: number
   est_publie: boolean
   created_at: string
   updated_at: string | null
 }
 
+export type StatutFichierMorceau = "en_attente_fichier" | "traitement" | "pret" | "echec"
+
 export interface MorceauAdmin extends Morceau {
-  playlist_id: string
-  audio_url_externe: string | null
-  audio_path: string | null
+  statut_fichier: StatutFichierMorceau
+  message_echec: string | null
+  playlists: string[]
 }
 
 export interface PlaylistMusicale {
@@ -729,7 +731,7 @@ export interface PropositionMusique {
   id: string
   titre: string
   artiste_nom: string
-  url_externe: string
+  url_externe: string | null
   note: string | null
   statut: StatutPropositionMusique
   created_at: string
@@ -758,15 +760,11 @@ export interface MorceauPayload {
   titre: string
   artiste_id?: string | null
   genre_id?: string | null
-  duree_secondes?: number | null
-  audio_url_externe?: string | null
-  ordre?: number
 }
 
 export interface PropositionMusiquePayload {
   titre: string
   artiste_nom: string
-  url_externe: string
   note?: string | null
 }
 

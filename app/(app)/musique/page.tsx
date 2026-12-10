@@ -74,7 +74,7 @@ export default function MusiquePage() {
   const [propositions, setPropositions] = useState<PropositionMusique[]>([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [form, setForm] = useState({ titre: "", artiste_nom: "", url_externe: "", note: "" })
+  const [form, setForm] = useState({ titre: "", artiste_nom: "", note: "" })
 
   async function load() {
     setLoading(true)
@@ -121,11 +121,10 @@ export default function MusiquePage() {
       await proposerMorceau({
         titre: form.titre.trim(),
         artiste_nom: form.artiste_nom.trim(),
-        url_externe: form.url_externe.trim(),
         note: form.note.trim() || null,
       })
       toast.success("Proposition envoyee")
-      setForm({ titre: "", artiste_nom: "", url_externe: "", note: "" })
+      setForm({ titre: "", artiste_nom: "", note: "" })
       await load()
     } catch (error) {
       toast.error((error as ApiError).message ?? "Envoi impossible")
@@ -265,17 +264,6 @@ export default function MusiquePage() {
                       required
                       value={form.artiste_nom}
                       onChange={(event) => setForm((current) => ({ ...current, artiste_nom: event.target.value }))}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="song-url">Lien externe</Label>
-                    <Input
-                      id="song-url"
-                      required
-                      type="url"
-                      value={form.url_externe}
-                      onChange={(event) => setForm((current) => ({ ...current, url_externe: event.target.value }))}
-                      placeholder="https://..."
                     />
                   </div>
                   <div>

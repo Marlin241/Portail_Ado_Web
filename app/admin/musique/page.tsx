@@ -49,8 +49,16 @@ import type {
   PlaylistMusicale,
   PlaylistMusicaleAdminDetail,
   PropositionMusiqueAdmin,
+  StatutFichierMorceau,
   StatutPropositionMusique,
 } from "@/lib/api/types"
+
+const FICHIER_LABEL: Record<StatutFichierMorceau, string> = {
+  en_attente_fichier: "Fichier a envoyer",
+  traitement: "Preparation du son...",
+  pret: "Son pret",
+  echec: "Fichier illisible",
+}
 
 const STATUS_LABEL: Record<StatutPropositionMusique, string> = {
   pending: "En attente",
@@ -413,9 +421,6 @@ function MorceauxPanel({
     titre: "",
     artiste_id: "none",
     genre_id: "none",
-    duree_secondes: "",
-    audio_url_externe: "",
-    ordre: "0",
   })
 
   async function addTrack(event: FormEvent) {
@@ -426,12 +431,9 @@ function MorceauxPanel({
         titre: form.titre.trim(),
         artiste_id: form.artiste_id === "none" ? null : form.artiste_id,
         genre_id: form.genre_id === "none" ? null : form.genre_id,
-        duree_secondes: form.duree_secondes ? Number(form.duree_secondes) : null,
-        audio_url_externe: form.audio_url_externe.trim() || null,
-        ordre: Number(form.ordre) || 0,
       })
-      toast.success("Morceau ajoute")
-      setForm({ titre: "", artiste_id: "none", genre_id: "none", duree_secondes: "", audio_url_externe: "", ordre: "0" })
+      toast.success("Morceau ajoute : envoie maintenant son fichier audio ou video")
+      setForm({ titre: "", artiste_id: "none", genre_id: "none" })
       onChanged()
     } catch (error) {
       toast.error((error as ApiError).message ?? "Ajout impossible")
@@ -444,7 +446,7 @@ function MorceauxPanel({
     if (!file) return
     try {
       await adminUploadAudioMorceau(track.id, file)
-      toast.success("Audio uploade")
+      toast.success("Fichier recu : le son est en preparation")
       onChanged()
     } catch (error) {
       toast.error((error as ApiError).message ?? "Upload impossible")
@@ -481,7 +483,6 @@ function MorceauxPanel({
           <>
             <form onSubmit={addTrack} className="grid gap-3 rounded-lg border border-border/70 p-4 md:grid-cols-2">
               <Input required placeholder="Titre" value={form.titre} onChange={(event) => setForm((current) => ({ ...current, titre: event.target.value }))} />
-              <Input type="url" required placeholder="URL audio externe initiale" value={form.audio_url_externe} onChange={(event) => setForm((current) => ({ ...current, audio_url_externe: event.target.value }))} />
               <Select value={form.artiste_id} onValueChange={(value) => setForm((current) => ({ ...current, artiste_id: value }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -496,8 +497,6 @@ function MorceauxPanel({
                   {genres.map((genre) => <SelectItem key={genre.id} value={genre.id}>{genre.nom}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Input type="number" placeholder="Duree secondes" value={form.duree_secondes} onChange={(event) => setForm((current) => ({ ...current, duree_secondes: event.target.value }))} />
-              <Input type="number" placeholder="Ordre" value={form.ordre} onChange={(event) => setForm((current) => ({ ...current, ordre: event.target.value }))} />
               <Button type="submit" className="md:col-span-2">
                 <Plus className="mr-2 h-4 w-4" />
                 Ajouter
@@ -511,6 +510,7 @@ function MorceauxPanel({
                     <div className="min-w-0">
                       <div className="mb-2 flex flex-wrap gap-2">
                         <Badge variant={track.est_publie ? "default" : "outline"}>{track.est_publie ? "Publie" : "Brouillon"}</Badge>
+                        <Badge variant={track.statut_fichier === "echec" ? "destructive" : "secondary"}>{FICHIER_LABEL[track.statut_fichier]}</Badge>
                         <Badge variant="secondary">{formatDuration(track.duree_secondes)}</Badge>
                       </div>
                       <p className="font-semibold">{track.titre}</p>
@@ -522,7 +522,7 @@ function MorceauxPanel({
                         <label>
                           <Music2 className="mr-2 h-4 w-4" />
                           Audio
-                          <input type="file" accept="audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg" className="hidden" onChange={(event) => uploadAudio(event, track)} />
+                          <input type="file" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.mp4,.mov,.webm,.mkv,.3gp" className="hidden" onChange={(event) => uploadAudio(event, track)} />
                         </label>
                       </Button>
                       <Button size="sm" variant="destructive" onClick={() => adminDeleteMorceau(track.id).then(onChanged).catch((error) => toast.error((error as ApiError).message ?? "Suppression impossible"))}>
@@ -576,9 +576,6 @@ function PropositionsPanel({
               <p className="font-semibold">{item.titre}</p>
               <p className="text-sm text-muted-foreground">{item.artiste_nom}</p>
               {item.note ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.note}</p> : null}
-              <a href={item.url_externe} target="_blank" rel="noreferrer" className="mt-2 block truncate text-sm font-medium text-primary underline underline-offset-2">
-                {item.url_externe}
-              </a>
               <div className="mt-4 flex gap-2">
                 <Button size="sm" variant="outline" disabled={item.statut !== "pending"} onClick={() => change(item, "approved")}>
                   <CheckCircle2 className="mr-2 h-4 w-4" />
