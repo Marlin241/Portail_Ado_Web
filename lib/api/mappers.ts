@@ -194,6 +194,7 @@ export function mapBook(raw: BackendBook | Book): Book {
     isbn: source.isbn,
     lien_achat: source.lien_achat,
     est_recommande: source.est_recommande,
+    est_publie: source.est_publie ?? true,
     formats_disponibles: source.formats_disponibles,
     created_by_id: source.created_by_id ?? null,
     created_at: source.created_at,

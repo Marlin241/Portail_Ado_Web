@@ -54,6 +54,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import {
   Table,
   TableBody,
@@ -86,6 +87,7 @@ function emptyBookForm(): AdminBookPayload {
     isbn: null,
     lien_achat: null,
     est_recommande: false,
+    est_publie: true,
   }
 }
 
@@ -99,7 +101,9 @@ export default function AdminBooksPage() {
     if (new URLSearchParams(window.location.search).get("nouveau") === "1") setCreating(true)
   }, [])
 
-  const { data: books, mutate: refreshBooks } = useSWR("admin-books", () => listBooks({ limit: 100 }))
+  const { data: books, mutate: refreshBooks } = useSWR("admin-books", () =>
+    listBooks({ limit: 100, inclure_masques: true }),
+  )
   const { data: categories, mutate: refreshCategories } = useSWR("admin-categories", () => listCategories())
 
   async function refresh() {
@@ -116,6 +120,18 @@ export default function AdminBooksPage() {
       refresh()
     } catch (error) {
       toast.error((error as ApiError).message ?? "Suppression impossible")
+    }
+  }
+
+  async function onToggleVisibility(book: Book, visible: boolean) {
+    try {
+      await adminUpdateBook(book.id, { est_publie: visible })
+      toast.success(
+        visible ? `"${book.titre}" est visible par les ados` : `"${book.titre}" est masque aux ados`,
+      )
+      await refresh()
+    } catch (error) {
+      toast.error((error as ApiError).message ?? "Changement impossible")
     }
   }
 
@@ -228,6 +244,15 @@ export default function AdminBooksPage() {
                           )}
                         </TableCell>
                         <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-3">
+                          <label className="text-muted-foreground flex cursor-pointer items-center gap-2 text-xs">
+                            <span className="hidden sm:inline">{book.est_publie ? "Public" : "Masque"}</span>
+                            <Switch
+                              checked={book.est_publie}
+                              onCheckedChange={(visible) => onToggleVisibility(book, visible)}
+                              aria-label={`${book.titre} visible par les ados`}
+                            />
+                          </label>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="icon" aria-label={`Actions pour ${book.titre}`}>
@@ -248,6 +273,7 @@ export default function AdminBooksPage() {
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))
@@ -354,6 +380,7 @@ function BookDialog({
         isbn: book.isbn ?? null,
         lien_achat: book.lien_achat ?? null,
         est_recommande: book.est_recommande,
+        est_publie: book.est_publie,
       })
       return
     }
@@ -635,6 +662,21 @@ function BookDialog({
               <span className="text-sm font-medium">Mettre en avant dans les recommandations</span>
               <p className="text-muted-foreground text-xs">
                 Le livre apparaitra sur la page d&apos;accueil des utilisateurs.
+              </p>
+            </div>
+          </label>
+
+          <label className="border-border/70 bg-muted/30 flex items-center gap-3 rounded-lg border p-4">
+            <Checkbox
+              checked={form.est_publie ?? true}
+              onCheckedChange={(value) =>
+                setForm((current) => ({ ...current, est_publie: value === true }))
+              }
+            />
+            <div>
+              <span className="text-sm font-medium">Visible par les ados</span>
+              <p className="text-muted-foreground text-xs">
+                Décoché, le livre reste ici sans apparaître dans l&apos;application.
               </p>
             </div>
           </label>

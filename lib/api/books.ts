@@ -7,6 +7,8 @@ export interface ListBooksParams {
   category_id?: string
   limit?: number
   offset?: number
+  /** Administration : montrer aussi les livres masqués aux ados. */
+  inclure_masques?: boolean
 }
 
 export async function listBooks(params: ListBooksParams = {}): Promise<PaginatedResponse<Book>> {
@@ -16,6 +18,7 @@ export async function listBooks(params: ListBooksParams = {}): Promise<Paginated
       categorie_id: params.category_id,
       limit: params.limit,
       offset: params.offset,
+      inclure_masques: params.inclure_masques,
     },
   }).then((res) => ({
     ...res,

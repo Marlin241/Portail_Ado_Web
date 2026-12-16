@@ -61,6 +61,7 @@ export interface Book {
   isbn: string | null
   lien_achat: string | null
   est_recommande: boolean
+  est_publie: boolean
   formats_disponibles: BookFormat["format"][]
   created_by_id?: string | null
   created_at: string
@@ -183,6 +184,7 @@ export interface AdminBookPayload {
   isbn?: string | null
   lien_achat?: string | null
   est_recommande?: boolean
+  est_publie?: boolean
 }
 
 export interface AdminPodcastPayload {
