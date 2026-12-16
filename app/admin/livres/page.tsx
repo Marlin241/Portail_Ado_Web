@@ -461,7 +461,7 @@ function BookDialog({
         onOpenChange(value)
       }}
     >
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="font-serif text-xl">
             {isEdit ? "Modifier le livre" : "Nouveau livre"}
@@ -769,7 +769,7 @@ function CategoriesDialog({
           onOpenChange(value)
         }}
       >
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">Gerer les categories</DialogTitle>
             <DialogDescription>
